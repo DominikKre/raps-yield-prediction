@@ -1,0 +1,89 @@
+name: raps-airflow
+
+x-airflow-common: &airflow-common
+  build:
+    context: .
+    dockerfile: docker/Dockerfile.airflow
+  environment: &airflow-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: "postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD:?Set AIRFLOW_DB_PASSWORD}@postgres/airflow"
+    AIRFLOW__CORE__FERNET_KEY: "${AIRFLOW_FERNET_KEY:?Set AIRFLOW_FERNET_KEY}"
+    AIRFLOW__WEBSERVER__SECRET_KEY: "${AIRFLOW_WEBSERVER_SECRET:?Set AIRFLOW_WEBSERVER_SECRET}"
+    RAPS_CNN_EPOCHS: "${RAPS_CNN_EPOCHS:-100}"
+    RAPS_LSTM_EPOCHS: "${RAPS_LSTM_EPOCHS:-100}"
+    RAPS_MLP_EPOCHS: "${RAPS_MLP_EPOCHS:-500}"
+    PYTHONUNBUFFERED: "1"
+    OMP_NUM_THREADS: "${RAPS_CPU_THREADS:-1}"
+    OPENBLAS_NUM_THREADS: "${RAPS_CPU_THREADS:-1}"
+    MKL_NUM_THREADS: "${RAPS_CPU_THREADS:-1}"
+    TF_NUM_INTRAOP_THREADS: "${RAPS_CPU_THREADS:-1}"
+    TF_NUM_INTEROP_THREADS: "1"
+  volumes:
+    - ./dags:/opt/airflow/dags:ro
+    - ./src:/opt/airflow/project/src:ro
+    - "${RAPS_LOCAL_DATASET_DIR:-./data/processed/yearly}:/opt/airflow/data:ro"
+    - "${RAPS_LOCAL_RUNS_DIR:-./results}:/opt/airflow/runs"
+    - airflow_logs:/opt/airflow/logs
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: "${AIRFLOW_DB_PASSWORD:?Set AIRFLOW_DB_PASSWORD}"
+      POSTGRES_DB: airflow
+    volumes:
+      - airflow_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airflow -d airflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  init:
+    <<: *airflow-common
+    environment:
+      <<: *airflow-env
+      ADMIN_USER: "${AIRFLOW_ADMIN_USER:?Set AIRFLOW_ADMIN_USER}"
+      ADMIN_PASSWORD: "${AIRFLOW_ADMIN_PASSWORD:?Set AIRFLOW_ADMIN_PASSWORD}"
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        set -euo pipefail
+        airflow db migrate
+        users="$$(airflow users list --output json)"
+        exists="$$(printf '%s' "$$users" | python -c 'import json,os,sys; print("yes" if any(u["username"] == os.environ["ADMIN_USER"] for u in json.load(sys.stdin)) else "no")')"
+        if [ "$$exists" = no ]; then
+          airflow users create --username "$$ADMIN_USER" --password "$$ADMIN_PASSWORD" \
+            --firstname RAPS --lastname Admin --role Admin --email raps@localhost
+        fi
+
+  webserver:
+    <<: *airflow-common
+    command: webserver
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      init:
+        condition: service_completed_successfully
+
+  scheduler:
+    <<: *airflow-common
+    command: scheduler
+    depends_on:
+      postgres:
+        condition: service_healthy
+      init:
+        condition: service_completed_successfully
+
+volumes:
+  airflow_db:
+  airflow_logs:

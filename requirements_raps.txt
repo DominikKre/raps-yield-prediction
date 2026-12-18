@@ -1,0 +1,7 @@
+numpy
+pandas
+scikit-learn
+tensorflow[and-cuda]; sys_platform == "linux" and platform_machine == "x86_64"
+tensorflow-cpu; sys_platform != "linux" or platform_machine != "x86_64"
+mlflow
+matplotlib

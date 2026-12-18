@@ -1,0 +1,10 @@
+FROM apache/airflow:2.10.5-python3.11
+
+USER root
+RUN mkdir -p /opt/raps && chown airflow:root /opt/raps
+COPY requirements_data_raps.txt requirements_raps.txt /tmp/
+USER airflow
+RUN python -m venv /opt/raps/data-venv \
+    && /opt/raps/data-venv/bin/pip install --no-cache-dir -r /tmp/requirements_data_raps.txt \
+    && python -m venv /opt/raps/ml-venv \
+    && /opt/raps/ml-venv/bin/pip install --no-cache-dir -r /tmp/requirements_raps.txt

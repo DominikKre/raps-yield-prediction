@@ -1,0 +1,18 @@
+services:
+  scheduler:
+    environment:
+      SSH_AUTH_SOCK: /run/host-services/ssh-auth.sock
+      RAPS_SSH_HOST: "${RAPS_SSH_HOST:?Set RAPS_SSH_HOST}"
+      RAPS_SSH_USER: "${RAPS_SSH_USER:?Set RAPS_SSH_USER}"
+      RAPS_SSH_PORT: "${RAPS_SSH_PORT:-22}"
+      RAPS_PROJECT_DIR: "${RAPS_PROJECT_DIR:?Set RAPS_PROJECT_DIR}"
+      RAPS_DATASET_DIR: "${RAPS_DATASET_DIR:?Set RAPS_DATASET_DIR}"
+      RAPS_RUNS_DIR: "${RAPS_RUNS_DIR:?Set RAPS_RUNS_DIR}"
+      RAPS_SLURM_CPUS: "${RAPS_SLURM_CPUS:-8}"
+      RAPS_SLURM_MEMORY: "${RAPS_SLURM_MEMORY:-32G}"
+      RAPS_SLURM_TIME: "${RAPS_SLURM_TIME:-48:00:00}"
+      RAPS_SLURM_PARTITION: "${RAPS_SLURM_PARTITION:-compute}"
+    volumes:
+      - /run/host-services/ssh-auth.sock:/run/host-services/ssh-auth.sock
+      - "${RAPS_SSH_PUBLIC_KEY:?Set RAPS_SSH_PUBLIC_KEY}:/opt/airflow/ssh/id_key.pub:ro"
+      - "${RAPS_SSH_KNOWN_HOSTS:?Set RAPS_SSH_KNOWN_HOSTS}:/opt/airflow/ssh/known_hosts:ro"
