@@ -1,0 +1,4 @@
+model,layers,architecture,short_description
+mlp,3 hidden layers,256 -> 128 -> 64 ReLU neurons,Dense neural network using 23 aggregated weather features.
+cnn_simple,2 convolutional + 1 dense hidden layer,"2 Conv1D layers (32, 64 filters), pooling, 128-unit dense layer",Uses the full daily 365 x 23 weather sequence.
+lstm,1 LSTM + 1 dense output layer,"LSTM with 64 units, followed by a 1-unit dense output",Recurrent network using the temporal 365 x 23 weather sequence.

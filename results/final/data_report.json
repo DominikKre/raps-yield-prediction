@@ -1,0 +1,15 @@
+{
+  "samples": 127864,
+  "site_years": 120,
+  "weather_shape": [
+    120,
+    365,
+    23
+  ],
+  "missing_or_nonfinite_yield": 19598,
+  "sites_without_weather": [
+    "2016-KAM"
+  ],
+  "weather_window": "full calendar year, excluding February 29",
+  "purpose": "retrospective comparison, not an in-season forecast"
+}

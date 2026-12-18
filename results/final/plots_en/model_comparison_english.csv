@@ -1,0 +1,7 @@
+model,validation_rmse,validation_mae,validation_r2,layers,architecture,short_description
+linear,1042.5424916181216,821.3098565730386,-0.40503141372970486,,,
+random_forest,944.1312835099407,759.1899799787199,-0.15229394770922822,,,
+mlp,892.662629074385,677.745977084431,-0.030085352893093553,3 hidden layers,256 -> 128 -> 64 ReLU neurons,Dense neural network using 23 aggregated weather features.
+cnn_simple,847.5297269922734,630.1415069678667,0.07144339287719992,2 convolutional + 1 dense hidden layer,"2 Conv1D layers (32, 64 filters), pooling, 128-unit dense layer",Uses the full daily 365 x 23 weather sequence.
+lstm,790.4711252148938,630.4228270725338,0.19226198010107742,1 LSTM + 1 dense output layer,"LSTM with 64 units, followed by a 1-unit dense output",Recurrent network using the temporal 365 x 23 weather sequence.
+lstm test,907.35081208673,739.81950197292,-0.19371877455226882,,,
